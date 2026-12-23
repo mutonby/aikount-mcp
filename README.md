@@ -7,6 +7,8 @@
 > por OCR, concilia movimientos bancarios y prepara el Modelo 303 — todo desde
 > Claude, Cursor, ChatGPT o cualquier cliente MCP.
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-mutonby-aikount-mcp-3bb88d2b/badge.svg)](https://www.tensorblock.co/mcp/servers/github-mutonby-aikount-mcp-3bb88d2b)
+
 [![CI](https://github.com/mutonby/aikount-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/mutonby/aikount-mcp/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/aikount-mcp.svg)](https://pypi.org/project/aikount-mcp/)
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-blue.svg)](LICENSE)
