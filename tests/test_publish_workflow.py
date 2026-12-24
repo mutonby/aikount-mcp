@@ -6,7 +6,7 @@ from pathlib import Path
 
 GITHUB = Path(__file__).parent.parent / ".github"
 WORKFLOW = re.sub(r"(^|\s)#.*$", "", (GITHUB / "workflows/publish.yml").read_text(encoding="utf-8"), flags=re.M)
-HEAD, BUILD, PUBLISH = re.split(r"^  (?:build|publish):\n", WORKFLOW, flags=re.M)
+HEAD, BUILD, TEST, PUBLISH = re.split(r"^  (?:build|test|publish):\n", WORKFLOW, flags=re.M)
 
 
 def test_every_action_is_pinned_to_a_commit():
@@ -16,15 +16,26 @@ def test_every_action_is_pinned_to_a_commit():
         assert re.fullmatch(r"\S+@[0-9a-f]{40}\s*", action), action
 
 
-def test_build_job_is_read_only_and_pins_its_tools():
+def test_build_and_test_jobs_are_read_only():
     assert "permissions:" not in HEAD
-    assert re.search(r"permissions:\n {6}contents: read\n {4}\S", BUILD)
-    assert not re.search(r"secrets\.|github\.token", BUILD)
-    # What builds the packages comes from the pinned file, and nothing else is
-    # installed until they are uploaded.
-    before_upload = BUILD.split("actions/upload-artifact")[0]
-    assert re.findall(r"pip install (.*)", before_upload) == ["--require-hashes -r .github/build-requirements.txt"]
-    assert "python -m build --no-isolation" in before_upload
+    for job in (BUILD, TEST):
+        assert re.search(r"permissions:\n {6}contents: read\n {4}\S", job)
+        assert not re.search(r"secrets\.|github\.token", job)
+
+
+def test_build_job_only_installs_pinned_tools():
+    assert re.findall(r"pip install (.*)", BUILD) == ["--require-hashes -r .github/build-requirements.txt"]
+    assert "python -m build --no-isolation" in BUILD
+    assert "pytest" in TEST
+    assert "needs: [build, test]" in PUBLISH
+
+
+def test_publish_job_takes_the_packages_by_the_id_build_reported():
+    assert "artifact_id: ${{ steps.upload.outputs.artifact-id }}" in BUILD
+    assert re.search(r"id: upload\n {8}uses: actions/upload-artifact@", BUILD)
+    download = re.split(r"^ {6}- ", PUBLISH.split("actions/download-artifact@")[1], flags=re.M)[0]
+    assert "artifact-ids: ${{ needs.build.outputs.artifact_id }}" in download
+    assert not re.search(r"^ +(name|pattern):", download, flags=re.M)
 
 
 def test_publish_job_runs_no_project_code():
